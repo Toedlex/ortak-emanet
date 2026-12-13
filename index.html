@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ORTAK EMANET</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- SUPABASE JS SDK v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #F4F4F0;
+      --surface: #EAEAE4;
+      --card: #FFFFFF;
+      --fg: #111111;
+      --muted: #73736C;
+      --border: #111111;
+      --grid: rgba(17, 17, 17, 0.06);
+      --accent: #FF3B00;
+      --accent-soft: rgba(255, 59, 0, 0.14);
+      --ok: #16A34A;
+
+      /* SOFT ROOM TOKENS (LIGHT) */
+      --room-bg: #F6F6F3;
+      --room-panel: #FFFFFF;
+      --room-subtle: #EDEDEA;
+      --room-border: rgba(17, 17, 17, 0.09);
+      --room-shadow: 0 12px 36px rgba(0, 0, 0, 0.05);
+      --bubble-me-bg: #1E1E20;
+      --bubble-me-fg: #F8F8F6;
+      --bubble-them-bg: #FFFFFF;
+      --bubble-them-fg: #18181A;
+    }
+
+    [data-theme="dark"] {
+      --bg: #111111;
+      --surface: #1A1A1A;
+      --card: #161616;
+      --fg: #F4F4F0;
+      --muted: #85857E;
+      --border: #F4F4F0;
+      --grid: rgba(244, 244, 240, 0.06);
+      --accent: #FF4D1A;
+      --accent-soft: rgba(255, 77, 26, 0.2);
+      --ok: #22C55E;
+
+      /* SOFT ROOM TOKENS (DARK) */
+      --room-bg: #131315;
+      --room-panel: #1B1B1E;
+      --room-subtle: #242428;
+      --room-border: rgba(255, 255, 255, 0.08);
+      --room-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      --bubble-me-bg: #F2F2EE;
+      --bubble-me-fg: #141416;
+      --bubble-them-bg: #1F1F23;
+      --bubble-them-fg: #F2F2EE;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: 'Inter', sans-serif;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 32px 32px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* TOP BAR */
+    header {
+      height: 50px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      background: var(--bg);
+      z-index: 30;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .room-badge {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      font-size: 10px;
+      color: var(--fg);
+    }
+
+    .room-badge.private {
+      background: var(--accent);
+      color: #FFF;
+      border-color: var(--accent);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .pulse-dot.ready {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    .pulse-dot.active {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      background: var(--card);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      padding: 5px 9px;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--surface);
+    }
+
+    .ctrl-btn.copied {
+      background: var(--accent);
+      color: #FFF;
+      border-color: var(--accent);
+    }
+
+    .ctrl-btn.warn {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* LIVE CURSORS */
+    .cursor-ptr {
+      position: fixed;
+      pointer-events: none;
+      z-index: 28;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transform: translate(-3px, -3px);
+      transition: left 0.06s linear, top 0.06s linear, opacity 0.2s ease;
+    }
+
+    .cursor-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      white-space: nowrap;
+    }
+
+    .cursor-ptr.partner .cursor-pill {
+      background: var(--accent);
+      color: #FFF;
+      border-color: var(--accent);
+    }
+
+    /* MAIN STAGE */
+    main {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* LAYER 1: LOCATION STRIP (00:05) */
+    #location-strip {
+      position: absolute;
+      top: 22px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 7px 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      transition: all 0.3s ease;
+      z-index: 20;
+    }
+
+    #location-strip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .dist-tag {
+      background: var(--accent);
+      color: #FFF;
+      padding: 2px 7px;
+      font-weight: 700;
+    }
+
+    /* SIGNAL TOAST */
+    #signal-toast {
+      position: absolute;
+      top: 68px;
+      font-family: 'DotGothic16', monospace;
+      font-size: 22px;
+      letter-spacing: 0.08em;
+      padding: 5px 18px;
+      background: var(--accent);
+      color: #FFF;
+      opacity: 0;
+      transform: translateY(4px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 26;
+    }
+
+    #signal-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* CENTER STAGE: ZERO-LATENCY MS TIMER + CIRCULAR TACTILE BUTTON */
+    .stage-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      z-index: 15;
+    }
+
+    .timer-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .timer-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .timer-readout {
+      font-family: 'DotGothic16', monospace;
+      font-size: clamp(46px, 8vw, 68px);
+      letter-spacing: 0.08em;
+      line-height: 1;
+      padding: 10px 24px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: baseline;
+    }
+
+    .timer-ms {
+      font-size: 0.56em;
+      color: var(--accent);
+      margin-left: 2px;
+    }
+
+    .circle-orbit {
+      position: relative;
+      width: 228px;
+      height: 228px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .orbit-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px dashed var(--border);
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .orbit-ring.spinning {
+      opacity: 0.7;
+      animation: spinOrbit 18s linear infinite;
+    }
+
+    @keyframes spinOrbit {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* CIRCULAR HOLD BUTTON */
+    #hold-circle {
+      width: 184px;
+      height: 184px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s ease, box-shadow 0.15s ease;
+      touch-action: none;
+      position: relative;
+      z-index: 5;
+    }
+
+    #hold-circle.waiting-partner {
+      border-style: dashed;
+      background: var(--surface);
+    }
+
+    #hold-circle.pressed {
+      transform: scale(0.93);
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+      border-style: solid;
+      box-shadow: 0 0 0 14px var(--accent-soft);
+    }
+
+    .ring-core {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #hold-circle.pressed .ring-core::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FFFFFF;
+    }
+
+    .btn-main-txt {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-align: center;
+      padding: 0 10px;
+    }
+
+    .btn-sub-txt {
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      opacity: 0.78;
+      text-align: center;
+      padding: 0 12px;
+    }
+
+    .guide-line {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      max-width: 420px;
+      line-height: 1.5;
+    }
+
+    /* LAYER 2: SIGNALS WITH 8S COOLDOWN (00:10) */
+    #signals-bar {
+      position: absolute;
+      bottom: 84px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 20;
+    }
+
+    #signals-bar.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .sig-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .sig-chip {
+      position: relative;
+      overflow: hidden;
+      background: var(--card);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 116px;
+      text-align: center;
+    }
+
+    .sig-chip.hover-active {
+      background: var(--accent);
+      color: #FFF;
+      border-color: var(--accent);
+    }
+
+    .sig-chip.cooldown {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .cd-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.1s linear;
+    }
+
+    .sig-note {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* HORIZONTAL MILESTONE TIMELINE (05s - 10s - 20s) */
+    .timeline-dock {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto 14px auto;
+      padding: 0 20px;
+      z-index: 20;
+    }
+
+    .timeline-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .timeline-labels span.reached {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .timeline-track {
+      width: 100%;
+      height: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .timeline-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+    }
+
+    /* LAYER 3: 00:20 BLIND VOTE MODAL */
+    #vote-modal, #config-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 15, 18, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 20px;
+    }
+
+    #vote-modal.open, #config-modal.open {
+      display: flex;
+    }
+
+    .vote-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--room-panel);
+      border: 1px solid var(--room-border);
+      border-radius: 20px;
+      box-shadow: var(--room-shadow);
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      text-align: center;
+    }
+
+    .vote-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--room-border);
+    }
+
+    .vote-room-id {
+      background: var(--room-subtle);
+      color: var(--fg);
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+
+    .vote-title {
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .vote-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .vote-status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .vote-slot {
+      border: 1px solid var(--room-border);
+      background: var(--room-subtle);
+      border-radius: 14px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .vote-slot span {
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .vote-slot strong {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--fg);
+    }
+
+    .vote-slot strong.sealed {
+      color: var(--accent);
+    }
+
+    .vote-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .v-btn {
+      padding: 13px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 12px;
+      border: 1px solid var(--room-border);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .v-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .v-btn.yes {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .v-btn.yes:not(:disabled):hover {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #FFF;
+    }
+
+    .v-btn.no {
+      background: var(--room-subtle);
+      color: var(--fg);
+    }
+
+    .v-btn.no:not(:disabled):hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFF;
+    }
+
+    /* CONFIG INPUTS */
+    .cfg-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .cfg-field label {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .cfg-field input {
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--room-border);
+      background: var(--room-subtle);
+      color: var(--fg);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* SOFT & GROUNDED PRIVATE CHAT ROOM OVERLAY */
+    #chat-room-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--room-bg);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 45;
+    }
+
+    #chat-room-screen.open {
+      display: flex;
+    }
+
+    .room-shell {
+      width: 100%;
+      max-width: 640px;
+      height: 100%;
+      max-height: 780px;
+      background: var(--room-panel);
+      border: 1px solid var(--room-border);
+      border-radius: 22px;
+      box-shadow: var(--room-shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--room-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--room-panel);
+      gap: 10px;
+    }
+
+    .room-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .room-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(22, 163, 74, 0.12);
+      color: var(--ok);
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .room-status-pill::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .room-title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .room-title-block strong {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .room-title-block span {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .leave-chat-btn {
+      background: var(--room-subtle);
+      color: var(--fg);
+      border: 1px solid var(--room-border);
+      border-radius: 10px;
+      padding: 7px 13px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .leave-chat-btn:hover {
+      background: var(--accent);
+      color: #FFF;
+      border-color: var(--accent);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--room-bg);
+    }
+
+    .sys-notice {
+      align-self: center;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: var(--room-subtle);
+      max-width: 88%;
+      line-height: 1.5;
+    }
+
+    .msg-bubble {
+      max-width: 76%;
+      padding: 11px 15px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.45;
+      user-select: text;
+      -webkit-user-select: text;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+      word-break: break-word;
+    }
+
+    .msg-bubble.me {
+      align-self: flex-end;
+      background: var(--bubble-me-bg);
+      color: var(--bubble-me-fg);
+      border-bottom-right-radius: 5px;
+    }
+
+    .msg-bubble.them {
+      align-self: flex-start;
+      background: var(--bubble-them-bg);
+      color: var(--bubble-them-fg);
+      border: 1px solid var(--room-border);
+      border-bottom-left-radius: 5px;
+    }
+
+    .msg-meta {
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      opacity: 0.65;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* EMOJI DRAWER & COMPOSER */
+    .composer-area {
+      border-top: 1px solid var(--room-border);
+      background: var(--room-panel);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .emoji-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px;
+      background: var(--room-subtle);
+      border-radius: 14px;
+      border: 1px solid var(--room-border);
+    }
+
+    .emoji-bar.open {
+      display: flex;
+    }
+
+    .emoji-item {
+      background: var(--room-panel);
+      border: 1px solid var(--room-border);
+      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .emoji-item:hover {
+      transform: scale(1.12);
+      background: var(--accent-soft);
+    }
+
+    .chat-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .emoji-toggle-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--room-border);
+      background: var(--room-subtle);
+      color: var(--fg);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .emoji-toggle-btn:hover,
+    .emoji-toggle-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    #chat-input {
+      flex: 1;
+      height: 42px;
+      padding: 0 15px;
+      border: 1px solid var(--room-border);
+      border-radius: 12px;
+      background: var(--room-subtle);
+      color: var(--fg);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    #chat-input:focus {
+      background: var(--room-panel);
+      border-color: var(--fg);
+    }
+
+    .chat-send-btn {
+      height: 42px;
+      background: var(--fg);
+      color: var(--bg);
+      border: none;
+      border-radius: 12px;
+      padding: 0 18px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .chat-send-btn:hover {
+      background: var(--accent);
+      color: #FFF;
+    }
+
+    /* THERMAL RECEIPT */
+    #receipt-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    #receipt-screen.open {
+      display: flex;
+    }
+
+    .receipt-col {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .receipt-card {
+      background: #FAF9F5;
+      color: #111111;
+      padding: 24px 20px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      border: 1px solid #111;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+    }
+
+    .rc-title {
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.1em;
+    }
+
+    .rc-sub {
+      text-align: center;
+      font-size: 10px;
+      color: #666;
+      margin-top: 2px;
+    }
+
+    .rc-dash {
+      border-top: 1px dashed #111;
+      margin: 12px 0;
+    }
+
+    .rc-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .rc-row span:last-child {
+      font-weight: 700;
+    }
+
+    .rc-quote {
+      background: #EFECE4;
+      border-left: 2.5px solid #111;
+      padding: 7px 9px;
+      margin-top: 5px;
+      font-style: italic;
+      word-break: break-word;
+    }
+
+    .rc-barcode {
+      margin-top: 14px;
+      height: 30px;
+      background: repeating-linear-gradient(
+        to right,
+        #111 0px, #111 2px,
+        transparent 2px, transparent 5px,
+        #111 5px, #111 6px,
+        transparent 6px, transparent 9px
+      );
+    }
+
+    .rc-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .rc-actions button {
+      flex: 1;
+      padding: 11px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid #F4F4F0;
+      cursor: pointer;
+    }
+
+    /* FOOTER */
+    footer {
+      height: 34px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--bg);
+      z-index: 30;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header>
+    <div class="brand">
+      <span class="pulse-dot" id="pulse-dot"></span>
+      <span>ORTAK EMANET</span>
+      <span class="room-badge" id="room-badge">LOBİ</span>
+    </div>
+    <div class="controls">
+      <button class="ctrl-btn" id="config-btn">SUPABASE</button>
+      <button class="ctrl-btn" id="invite-btn">ARKADAŞ DAVET</button>
+      <button class="ctrl-btn" id="sound-toggle">SES: AÇIK</button>
+      <button class="ctrl-btn" id="theme-toggle">DARK</button>
+    </div>
+  </header>
+
+  <!-- LIVE CURSORS -->
+  <div class="cursor-ptr" id="user-ptr" style="opacity:0;">
+    <svg width="12" height="12" viewBox="0 0 14 14"><circle cx="6" cy="6" r="5" fill="currentColor"/></svg>
+    <span class="cursor-pill">SEN</span>
+  </div>
+
+  <div class="cursor-ptr partner" id="partner-ptr" style="opacity:0; left: 58%; top: 44%;">
+    <svg width="12" height="12" viewBox="0 0 14 14"><circle cx="6" cy="6" r="5" fill="#FF3B00"/></svg>
+    <span class="cursor-pill" id="partner-label">KARŞI TARAF</span>
+  </div>
+
+  <!-- MAIN STAGE -->
+  <main>
+    <!-- KATMAN 1: 00:05 KONUM & SAAT -->
+    <div id="location-strip">
+      <span>SEN: <strong id="my-city-txt">TEKİRDAĞ · --:--</strong></span>
+      <span class="dist-tag" id="dist-tag">CANLI HAT</span>
+      <span>O: <strong id="partner-city-txt">BİLİNMİYOR · --:--</strong></span>
+    </div>
+
+    <!-- SİNYAL BİLDİRİMİ -->
+    <div id="signal-toast">[BURADAYIM]</div>
+
+    <!-- MERKEZ DAİRESEL ANAHTAR -->
+    <div class="stage-center">
+      <div class="timer-wrapper">
+        <span class="timer-label">ORTAK TUTUNMA SÜRESİ</span>
+        <div class="timer-readout" id="timer-text">
+          <span id="timer-main">00:00</span><span class="timer-ms" id="timer-ms">.00</span>
+        </div>
+      </div>
+
+      <div class="circle-orbit">
+        <div class="orbit-ring" id="orbit-ring"></div>
+        <button id="hold-circle" type="button">
+          <div class="ring-core"></div>
+          <div class="btn-main-txt" id="btn-main-txt">EŞ ARANIYOR</div>
+          <div class="btn-sub-txt" id="btn-sub-txt">İKİ TARAYICI BEKLENİYOR</div>
+        </button>
+      </div>
+
+      <div class="guide-line" id="guide-line">
+        İki gerçek tarayıcı eşleşip aynı anda basılı tuttuğunda sayaç başlar.<br>
+        05s Konum · 10s Sinyal · 20s Gizli Mesaj Odası Oylaması
+      </div>
+    </div>
+
+    <!-- KATMAN 2: 00:10 SESSİZ SİNYALLER (8s COOLDOWN) -->
+    <div id="signals-bar">
+      <div class="sig-row">
+        <button class="sig-chip" data-sig="[BURADAYIM]">
+          1 · [BURADAYIM]
+          <div class="cd-progress"></div>
+        </button>
+        <button class="sig-chip" data-sig="[DAYAN]">
+          2 · [DAYAN]
+          <div class="cd-progress"></div>
+        </button>
+        <button class="sig-chip" data-sig="[TEŞEKKÜRLER]">
+          3 · [TEŞEKKÜRLER]
+          <div class="cd-progress"></div>
+        </button>
+      </div>
+      <div class="sig-note" id="sig-note">
+        Basılı tutarken 1-2-3'e bas veya imleci etikete sürükle (8s bekleme süresi)
+      </div>
+    </div>
+  </main>
+
+  <!-- ALT ZAMAN ÇİZELGESİ (TIMELINE: 05s - 10s - 20s) -->
+  <div class="timeline-dock">
+    <div class="timeline-labels">
+      <span id="lbl-0">00:00</span>
+      <span id="lbl-5">00:05 KONUM</span>
+      <span id="lbl-10">00:10 SİNYAL</span>
+      <span id="lbl-20">00:20 MESAJ ODASI</span>
+    </div>
+    <div class="timeline-track">
+      <div class="timeline-fill" id="timeline-fill"></div>
+    </div>
+  </div>
+
+  <!-- SUPABASE BAĞLANTI AYAR MODALI -->
+  <div id="config-modal">
+    <div class="vote-card">
+      <div class="vote-top">
+        <span>SUPABASE REALTIME</span>
+        <span class="vote-room-id">ÜCRETSİZ TIER</span>
+      </div>
+      <div class="vote-title">Gerçek Zamanlı Bağlantı Ayarı</div>
+      <p class="vote-desc">
+        Supabase projenizdeki <strong>Project Settings → API</strong> bölümünden URL ve <strong>anon public</strong> anahtarını girin. Tablo oluşturmanıza gerek yoktur.
+      </p>
+      <div class="cfg-field">
+        <label>SUPABASE PROJECT URL</label>
+        <input type="text" id="cfg-url" placeholder="https://xyzcompany.supabase.co" autocomplete="off" />
+      </div>
+      <div class="cfg-field">
+        <label>SUPABASE ANON PUBLIC KEY</label>
+        <input type="text" id="cfg-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." autocomplete="off" />
+      </div>
+      <div class="vote-btns">
+        <button class="v-btn yes" id="cfg-save-btn">Kaydet & Bağlan</button>
+        <button class="v-btn no" id="cfg-close-btn">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KATMAN 3: 00:20 GİZLİ OYLAMA MODALI -->
+  <div id="vote-modal">
+    <div class="vote-card">
+      <div class="vote-top">
+        <span>00:20 · EŞİK TAMAMLANDI</span>
+        <span class="vote-room-id" id="generated-chat-id">ODA #----</span>
+      </div>
+      <div class="vote-title">Mesaj odasına geçilsin mi?</div>
+      <p class="vote-desc">
+        Oylar gizli tutulur. İki taraf da seçimini tamamladığında sonuç aynı anda açıklanır; yalnızca <strong>2/2 ortak onay</strong> varsa oda açılır.
+      </p>
+
+      <div class="vote-status-grid">
+        <div class="vote-slot">
+          <span>SENİN KARARIN</span>
+          <strong id="my-vote-status">SEÇİM BEKLENİYOR</strong>
+        </div>
+        <div class="vote-slot">
+          <span>KARŞI TARAF</span>
+          <strong id="partner-vote-status">KARAR VERİYOR...</strong>
+        </div>
+      </div>
+
+      <div class="vote-btns">
+        <button class="v-btn yes" id="vote-yes-btn">Evet, Odaya Geç</button>
+        <button class="v-btn no" id="vote-no-btn">Hayır, Bitir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OTURAKLI & SOFT MESAJ ODASI (2/2 ONAY SONRASI) -->
+  <div id="chat-room-screen">
+    <div class="room-shell">
+      <div class="chat-header">
+        <div class="room-identity">
+          <span class="room-status-pill">2/2 ORTAK ONAY</span>
+          <div class="room-title-block">
+            <strong id="chat-room-title">Özel Oda #----</strong>
+            <span id="chat-room-subtitle">CANLI BAĞLANTI</span>
+          </div>
+        </div>
+        <button class="leave-chat-btn" id="leave-chat-btn">Odayı Kapat</button>
+      </div>
+
+      <div class="chat-messages" id="chat-messages">
+        <div class="sys-notice">
+          20 saniyelik ortak sınavı geçtiniz ve ortak onayla odaya alındınız. Artık basılı tutmanıza gerek yok.
+        </div>
+      </div>
+
+      <div class="composer-area">
+        <div class="emoji-bar" id="emoji-bar">
+          <button type="button" class="emoji-item">👋</button>
+          <button type="button" class="emoji-item">✨</button>
+          <button type="button" class="emoji-item">🔥</button>
+          <button type="button" class="emoji-item">💀</button>
+          <button type="button" class="emoji-item">❤️</button>
+          <button type="button" class="emoji-item">😂</button>
+          <button type="button" class="emoji-item">🤝</button>
+          <button type="button" class="emoji-item">👀</button>
+          <button type="button" class="emoji-item">🌙</button>
+          <button type="button" class="emoji-item">☕</button>
+        </div>
+
+        <form class="chat-form" id="chat-form">
+          <button type="button" class="emoji-toggle-btn" id="emoji-toggle-btn" title="Emoji Ekle">☺</button>
+          <input type="text" id="chat-input" placeholder="Bir mesaj yaz..." autocomplete="off" />
+          <button type="submit" class="chat-send-btn">Gönder</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- TERMAL ANI FİŞİ -->
+  <div id="receipt-screen">
+    <div class="receipt-col">
+      <div class="receipt-card">
+        <div class="rc-title">ORTAK EMANET</div>
+        <div class="rc-sub" id="r-room-sub">GERÇEK ZAMANLI KAYIT FİŞİ</div>
+        <div class="rc-dash"></div>
+        <div class="rc-row"><span>TARİH:</span><span id="r-date">--</span></div>
+        <div class="rc-row"><span>ORTAK SÜRE:</span><span id="r-time">00:00.00</span></div>
+        <div class="rc-row"><span>KARŞI BÖLGE:</span><span id="r-dist">--</span></div>
+        <div class="rc-row"><span>AÇILAN KATMAN:</span><span id="r-tier">0 / 3</span></div>
+        <div class="rc-row"><span>GÖNDERİLEN SİNYAL:</span><span id="r-sigs">0 ADET</span></div>
+        <div class="rc-row"><span>ODA SONUCU:</span><span id="r-vote">ULAŞILAMADI</span></div>
+        <div class="rc-dash"></div>
+        <div style="font-size:10px; color:#666;">SONUÇ ÖZETİ:</div>
+        <div class="rc-quote" id="r-summary">"—"</div>
+        <div class="rc-barcode"></div>
+        <div style="text-align:center; font-size:9px; margin-top:6px; color:#666;">İZ BIRAKMADAN GEÇTİ</div>
+      </div>
+
+      <div class="rc-actions">
+        <button id="dl-btn" style="background: var(--accent); color:#FFF;">FİŞİ İNDİR (PNG)</button>
+        <button id="again-btn" style="background: #111; color:#FFF;">YENİ BAĞLANTI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <span id="coord-txt">X:000 Y:000</span>
+    <span id="state-txt">SUPABASE BAŞLATILIYOR...</span>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. SUPABASE ANAHTARLARI (Ücretsiz Projenizden Alıp Buraya Yapıştırabilirsiniz)
+    // =========================================================================
+    const DEFAULT_SUPABASE_URL = 'https://woaziaoolvohhdvbxtcl.supabase.co/rest/v1/';
+    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_F0vdamBAxmALbqETiCmqDw_iW1miR27';
+
+    const T_LOC  = 5;
+    const T_SIG  = 10;
+    const T_VOTE = 20;
+    const CD_SEC = 8;
+
+    // KULLANICI KİMLİĞİ & KONUM TAHMİNİ (SAAT DİLİMİNDEN)
+    const myId = 'u_' + Math.random().toString(36).substring(2, 10);
+    const joinedAt = Date.now();
+    const myTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const myCityName = (myTz.split('/')[1] || myTz).replace(/_/g, ' ').toUpperCase();
+
+    function getMyLocalCityClock() {
+      const now = new Date();
+      const hhmm = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      return `${myCityName} · ${hhmm}`;
+    }
+
+    // DOM ELEMANLARI
+    const holdCircle = document.getElementById('hold-circle');
+    const orbitRing = document.getElementById('orbit-ring');
+    const btnMainTxt = document.getElementById('btn-main-txt');
+    const btnSubTxt = document.getElementById('btn-sub-txt');
+    const timerMain = document.getElementById('timer-main');
+    const timerMs = document.getElementById('timer-ms');
+    const pulseDot = document.getElementById('pulse-dot');
+    const guideLine = document.getElementById('guide-line');
+    const timelineFill = document.getElementById('timeline-fill');
+    const stateTxt = document.getElementById('state-txt');
+    const coordTxt = document.getElementById('coord-txt');
+    const roomBadge = document.getElementById('room-badge');
+    const inviteBtn = document.getElementById('invite-btn');
+    const configBtn = document.getElementById('config-btn');
+
+    const locationStrip = document.getElementById('location-strip');
+    const myCityTxt = document.getElementById('my-city-txt');
+    const partnerCityTxt = document.getElementById('partner-city-txt');
+    const signalsBar = document.getElementById('signals-bar');
+    const signalToast = document.getElementById('signal-toast');
+    const sigChips = document.querySelectorAll('.sig-chip');
+    const sigNote = document.getElementById('sig-note');
+
+    const configModal = document.getElementById('config-modal');
+    const cfgUrlInput = document.getElementById('cfg-url');
+    const cfgKeyInput = document.getElementById('cfg-key');
+
+    const voteModal = document.getElementById('vote-modal');
+    const generatedChatIdEl = document.getElementById('generated-chat-id');
+    const myVoteStatusEl = document.getElementById('my-vote-status');
+    const partnerVoteStatusEl = document.getElementById('partner-vote-status');
+    const voteYesBtn = document.getElementById('vote-yes-btn');
+    const voteNoBtn = document.getElementById('vote-no-btn');
+
+    const chatRoomScreen = document.getElementById('chat-room-screen');
+    const chatRoomTitle = document.getElementById('chat-room-title');
+    const chatRoomSubtitle = document.getElementById('chat-room-subtitle');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const leaveChatBtn = document.getElementById('leave-chat-btn');
+    const emojiToggleBtn = document.getElementById('emoji-toggle-btn');
+    const emojiBar = document.getElementById('emoji-bar');
+
+    const receiptScreen = document.getElementById('receipt-screen');
+    const userPtr = document.getElementById('user-ptr');
+    const partnerPtr = document.getElementById('partner-ptr');
+    const partnerLabel = document.getElementById('partner-label');
+
+    // URL PARAMETRESİ (?oda=XXXX)
+    const urlParams = new URLSearchParams(window.location.search);
+    let privateRoomCode = urlParams.get('oda') ? urlParams.get('oda').toUpperCase() : null;
+    let activeRoomCode = privateRoomCode || '';
+
+    // DURUM DEĞİŞKENLERİ
+    let sbClient = null;
+    let lobbyChannel = null;
+    let roomChannel = null;
+
+    let partnerId = null;
+    let partnerCityLabel = 'BİLİNMİYOR';
+    let myHolding = false;
+    let partnerHolding = false;
+    let bothHolding = false;
+
+    let ended = false;
+    let inVote = false;
+    let inChatRoom = false;
+    let voteTriggered = false;
+
+    let accumulatedSeconds = 0;
+    let holdStartPerf = null;
+    let rafId = null;
+
+    let soundOn = true;
+    let tier = 0;
+    let sigCount = 0;
+    let cdLeft = 0;
+    let lastHover = 0;
+    let lastCursorSent = 0;
+
+    let myVote = null;
+    let partnerVote = null;
+    let cdLoop = null;
+
+    // SES MOTORU
+    let actx = null;
+    function tone(freq, type = 'sine', dur = 0.14, vol = 0.07) {
+      if (!soundOn) return;
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const o = actx.createOscillator();
+      const g = actx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, actx.currentTime);
+      g.gain.setValueAtTime(vol, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.connect(g);
+      g.connect(actx.destination);
+      o.start();
+      o.stop(actx.currentTime + dur);
+    }
+
+    // =========================================================================
+    // 2. SUPABASE BAĞLANTI & EŞLEŞME (RASTGELE LOBİ + ?oda=XXXX ÖZEL ODA)
+    // =========================================================================
+    function getCredentials() {
+      const url = localStorage.getItem('oe_sb_url') || DEFAULT_SUPABASE_URL;
+      const key = localStorage.getItem('oe_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
+      return { url: url.trim(), key: key.trim() };
+    }
+
+    function initRealtime() {
+      const { url, key } = getCredentials();
+      cfgUrlInput.value = url;
+      cfgKeyInput.value = key;
+
+      if (!url || !key) {
+        configBtn.classList.add('warn');
+        stateTxt.textContent = 'SUPABASE ANAHTARI GEREKLİ';
+        btnMainTxt.textContent = 'AYAR GEREKLİ';
+        btnSubTxt.textContent = 'ÜSTTEN SUPABASE EKLE';
+        configModal.classList.add('open');
+        return;
+      }
+
+      configBtn.classList.remove('warn');
+      sbClient = window.supabase.createClient(url, key, {
+        realtime: { params: { eventsPerSecond: 20 } }
+      });
+
+      if (privateRoomCode) {
+        joinGameRoom(privateRoomCode, true);
+      } else {
+        joinRandomLobby();
+      }
+    }
+
+    // RASTGELE EŞLEŞME LOBİSİ (PRESENCE İLE İLK 2 BEKLEYENİ EŞLEŞTİRİR)
+    function joinRandomLobby() {
+      cleanupChannels();
+      roomBadge.textContent = 'RASTGELE LOBİ';
+      roomBadge.classList.remove('private');
+      stateTxt.textContent = 'LOBİDE EŞ ARANIYOR...';
+      btnMainTxt.textContent = 'EŞ ARANIYOR';
+      btnSubTxt.textContent = 'İKİNCİ TARAYICI BEKLENİYOR';
+
+      lobbyChannel = sbClient.channel('ortak-emanet-lobby', {
+        config: { presence: { key: myId } }
+      });
+
+      lobbyChannel
+        .on('presence', { event: 'sync' }, () => {
+          const state = lobbyChannel.presenceState();
+          const users = [];
+          Object.values(state).forEach(entries => {
+            if (entries && entries[0]) users.push(entries[0]);
+          });
+
+          // Katılım sırasına göre diz
+          users.sort((a, b) => a.joinedAt - b.joinedAt);
+          const myIndex = users.findIndex(u => u.id === myId);
+
+          if (myIndex === 0 && users.length >= 2) {
+            // İlk kişi ortak oda kodunu üretir ve ikinci kişiye bildirir
+            const peer = users[1];
+            const newRoom = Math.random().toString(36).substring(2, 6).toUpperCase();
+            lobbyChannel.send({
+              type: 'broadcast',
+              event: 'matched',
+              payload: { roomCode: newRoom, p1: myId, p2: peer.id }
+            });
+            joinGameRoom(newRoom, false);
+          }
+        })
+        .on('broadcast', { event: 'matched' }, ({ payload }) => {
+          if (payload.p1 === myId || payload.p2 === myId) {
+            joinGameRoom(payload.roomCode, false);
+          }
+        })
+        .subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            await lobbyChannel.track({ id: myId, joinedAt, city: getMyLocalCityClock() });
+          }
+        });
+    }
+
+    // ÖZEL VEYA EŞLEŞMİŞ OYUN ODASINA BAĞLANMA
+    function joinGameRoom(code, isPrivateLink) {
+      if (lobbyChannel) {
+        sbClient.removeChannel(lobbyChannel);
+        lobbyChannel = null;
+      }
+      if (roomChannel) {
+        sbClient.removeChannel(roomChannel);
+        roomChannel = null;
+      }
+
+      activeRoomCode = code.toUpperCase();
+      partnerId = null;
+      partnerHolding = false;
+      myHolding = false;
+      bothHolding = false;
+
+      roomBadge.textContent = `ODA #${activeRoomCode}`;
+      if (isPrivateLink) roomBadge.classList.add('private');
+      document.getElementById('r-room-sub').textContent = `ODA #${activeRoomCode} // CANLI KAYIT FİŞİ`;
+
+      stateTxt.textContent = `ODA #${activeRoomCode} — KARŞI TARAF BEKLENİYOR`;
+      btnMainTxt.textContent = 'BEKLENİYOR';
+      btnSubTxt.textContent = isPrivateLink ? 'ARKADAŞ LİNKE GİRSİN' : 'EŞLEŞME BAĞLANIYOR...';
+
+      roomChannel = sbClient.channel(`ortak-emanet-room-${activeRoomCode}`, {
+        config: {
+          presence: { key: myId },
+          broadcast: { self: false }
+        }
+      });
+
+      roomChannel
+        .on('presence', { event: 'sync' }, () => {
+          const state = roomChannel.presenceState();
+          const others = [];
+          Object.entries(state).forEach(([key, entries]) => {
+            if (key !== myId && entries && entries[0]) others.push(entries[0]);
+          });
+
+          if (others.length > 0) {
+            const p = others[0];
+            const firstJoin = !partnerId;
+            partnerId = p.id;
+            partnerCityLabel = p.city || 'UZAK KONUM';
+            partnerCityTxt.textContent = partnerCityLabel;
+            myCityTxt.textContent = getMyLocalCityClock();
+
+            pulseDot.classList.add('ready');
+            partnerPtr.style.opacity = '1';
+            updateHoldVisuals();
+
+            if (firstJoin) {
+              tone(587.33, 'triangle', 0.2, 0.08);
+              stateTxt.textContent = `EŞLEŞTİ (#${activeRoomCode}) — İKİNİZ DE BASILI TUTUN`;
+              guideLine.innerHTML = 'Karşı taraf odada! <strong>İkiniz de aynı anda basılı tuttuğunuzda</strong> sayaç başlar.';
+            }
+          } else if (partnerId && !ended && !inChatRoom) {
+            // Karşı taraf sekmeyi kapattı / ayrıldı
+            endRoom('KARŞI TARAF AYRILDI', 'Karşı taraf odadan çıkış yaptığı için bağlantı sonlandırıldı.');
+          }
+        })
+        .on('broadcast', { event: 'cursor' }, ({ payload }) => {
+          if (!partnerId) return;
+          const px = payload.nx * window.innerWidth;
+          const py = payload.ny * window.innerHeight;
+          partnerPtr.style.opacity = '1';
+          partnerPtr.style.left = `${px}px`;
+          partnerPtr.style.top = `${py}px`;
+        })
+        .on('broadcast', { event: 'hold' }, ({ payload }) => {
+          partnerHolding = !!payload.holding;
+          evaluateSyncHold(payload.holding ? 'PARTNER_PRESSED' : 'PARTNER_RELEASED');
+        })
+        .on('broadcast', { event: 'signal' }, ({ payload }) => {
+          showToast(`KARŞI TARAF: ${payload.sig}`);
+          tone(440, 'sine', 0.16, 0.06);
+        })
+        .on('broadcast', { event: 'vote' }, ({ payload }) => {
+          partnerVote = payload.vote;
+          if (inVote) {
+            partnerVoteStatusEl.textContent = 'KARAR MÜHÜRLENDİ ●';
+            partnerVoteStatusEl.className = 'sealed';
+            evaluateVotes();
+          }
+        })
+        .on('broadcast', { event: 'chat' }, ({ payload }) => {
+          if (inChatRoom) {
+            appendChatMessage('them', payload.text);
+          }
+        })
+        .on('broadcast', { event: 'leave_chat' }, () => {
+          if (inChatRoom) {
+            inChatRoom = false;
+            chatRoomScreen.classList.remove('open');
+            endRoom('KARŞI TARAF ODAYI KAPATTI', `Oda #${activeRoomCode} karşı tarafça sonlandırıldı.`);
+          }
+        })
+        .subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            await roomChannel.track({ id: myId, city: getMyLocalCityClock() });
+          }
+        });
+    }
+
+    function cleanupChannels() {
+      if (!sbClient) return;
+      if (lobbyChannel) { sbClient.removeChannel(lobbyChannel); lobbyChannel = null; }
+      if (roomChannel) { sbClient.removeChannel(roomChannel); roomChannel = null; }
+    }
+
+    // =========================================================================
+    // 3. ORTAK BASILI TUTMA VE SIFIR GECİKMELİ MS SAYACI
+    // =========================================================================
+    function evaluateSyncHold(triggerEvent) {
+      if (ended || inVote || inChatRoom) return;
+
+      const wasBothHolding = bothHolding;
+      bothHolding = Boolean(partnerId && myHolding && partnerHolding);
+
+      updateHoldVisuals();
+
+      if (bothHolding && !wasBothHolding) {
+        // İki taraf da bastı -> Ortak sayaç sıfır gecikmeyle başlar
+        pulseDot.classList.add('active');
+        orbitRing.classList.add('spinning');
+        stateTxt.textContent = 'BAĞLANTI AKTİF — ELİNİ ÇEKME';
+        tone(330, 'sine', 0.2, 0.08);
+        startZeroLatencyClock();
+      } else if (!bothHolding && wasBothHolding) {
+        // Ortak tutuş başladıktan sonra taraflardan biri bıraktı -> Oda biter
+        pauseZeroLatencyClock();
+        orbitRing.classList.remove('spinning');
+        const dropper = triggerEvent === 'MY_RELEASED'
+          ? 'ELİNİ ERKEN ÇEKTİN'
+          : 'KARŞI TARAF ELİNİ ÇEKTİ';
+        endRoom(dropper, '20. saniyeye ulaşılamadan taraflardan biri elini çekti.');
+      }
+    }
+
+    function updateHoldVisuals() {
+      if (!partnerId) {
+        holdCircle.classList.add('waiting-partner');
+        holdCircle.classList.remove('pressed');
+        btnMainTxt.textContent = 'BEKLENİYOR';
+        btnSubTxt.textContent = 'KARŞI TARAF HENÜZ YOK';
+        partnerLabel.textContent = 'BEKLENİYOR';
+        return;
+      }
+
+      holdCircle.classList.remove('waiting-partner');
+
+      if (myHolding) {
+        holdCircle.classList.add('pressed');
+        btnMainTxt.textContent = partnerHolding ? 'TUTULUYOR' : 'BEKLENİYOR...';
+        btnSubTxt.textContent = partnerHolding ? 'ELİNİ ÇEKERSEN BİTER' : 'KARŞI TARAFIN BASMASI BEKLENİYOR';
+      } else {
+        holdCircle.classList.remove('pressed');
+        btnMainTxt.textContent = 'BASILI TUT';
+        btnSubTxt.textContent = partnerHolding ? 'KARŞI TARAF BASIYOR, SEN DE BAS!' : 'İKİNİZ DE AYNI ANDA BASIN';
+      }
+
+      partnerLabel.textContent = partnerHolding ? 'KARŞI TARAF [TUTUYOR]' : 'KARŞI TARAF [HAZIR]';
+    }
+
+    function getCurrentSeconds() {
+      if (bothHolding && holdStartPerf !== null && !inVote && !inChatRoom && !ended) {
+        return accumulatedSeconds + ((performance.now() - holdStartPerf) / 1000);
+      }
+      return accumulatedSeconds;
+    }
+
+    function renderClock(totalSec) {
+      const m = Math.floor(totalSec / 60);
+      const sec = Math.floor(totalSec % 60);
+      const cs = Math.floor((totalSec * 100) % 100);
+      timerMain.textContent = `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+      timerMs.textContent = `.${String(cs).padStart(2, '0')}`;
+    }
+
+    function formatFull(totalSec) {
+      const m = Math.floor(totalSec / 60);
+      const sec = Math.floor(totalSec % 60);
+      const cs = Math.floor((totalSec * 100) % 100);
+      return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+    }
+
+    function clockTick() {
+      if (!bothHolding || ended || inVote || inChatRoom) return;
+
+      const s = getCurrentSeconds();
+      renderClock(s);
+
+      const pct = Math.min((s / T_VOTE) * 100, 100);
+      timelineFill.style.width = `${pct}%`;
+
+      // 00:05 KONUM
+      if (s >= T_LOC && tier < 1) {
+        tier = 1;
+        myCityTxt.textContent = getMyLocalCityClock();
+        partnerCityTxt.textContent = partnerCityLabel;
+        locationStrip.classList.add('visible');
+        document.getElementById('lbl-5').classList.add('reached');
+        stateTxt.textContent = 'KONUM AÇILDI (1/3)';
+        guideLine.innerHTML = '05s geçildi! Şehir ve yerel saatler açıldı. <strong>10. saniyede</strong> sinyaller açılacak.';
+        tone(523.25, 'triangle', 0.22, 0.09);
+      }
+
+      // 00:10 SİNYAL
+      if (s >= T_SIG && tier < 2) {
+        tier = 2;
+        signalsBar.classList.add('visible');
+        document.getElementById('lbl-10').classList.add('reached');
+        stateTxt.textContent = 'SİNYALLER AÇIK (2/3)';
+        guideLine.innerHTML = '10s geçildi! <strong>1-2-3</strong> ile sinyal at. <strong>20. saniyede</strong> gizli oda oylaması başlar.';
+        tone(659.25, 'triangle', 0.26, 0.09);
+      }
+
+      // 00:20 GİZLİ OYLAMA
+      if (s >= T_VOTE && !voteTriggered) {
+        voteTriggered = true;
+        tier = 3;
+        accumulatedSeconds = s;
+        holdStartPerf = null;
+        document.getElementById('lbl-20').classList.add('reached');
+        stateTxt.textContent = 'GİZLİ OYLAMA (3/3)';
+        openVoteModal();
+        return;
+      }
+
+      rafId = requestAnimationFrame(clockTick);
+    }
+
+    function startZeroLatencyClock() {
+      if (rafId) cancelAnimationFrame(rafId);
+      holdStartPerf = performance.now();
+      clockTick();
+    }
+
+    function pauseZeroLatencyClock() {
+      if (holdStartPerf !== null) {
+        accumulatedSeconds += (performance.now() - holdStartPerf) / 1000;
+        holdStartPerf = null;
+      }
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      renderClock(accumulatedSeconds);
+    }
+
+    function onPressStart(e) {
+      if (e && e.type === 'touchstart') e.preventDefault();
+      if (ended || inVote || inChatRoom || !partnerId || !roomChannel) return;
+
+      myHolding = true;
+      tone(220, 'sine', 0.14, 0.06);
+      roomChannel.send({ type: 'broadcast', event: 'hold', payload: { holding: true } });
+      evaluateSyncHold('MY_PRESSED');
+    }
+
+    function onPressEnd() {
+      if (!myHolding) return;
+      myHolding = false;
+      if (roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'hold', payload: { holding: false } });
+      }
+      evaluateSyncHold('MY_RELEASED');
+    }
+
+    // =========================================================================
+    // 4. 00:20 GİZLİ OYLAMA (2/2 EVET = ODA AÇILIR, 1 EVET 1 HAYIR = KOPAR)
+    // =========================================================================
+    function openVoteModal() {
+      inVote = true;
+      bothHolding = false;
+      myHolding = false;
+      partnerHolding = false;
+      holdCircle.classList.remove('pressed');
+      orbitRing.classList.remove('spinning');
+      tone(880, 'sine', 0.28, 0.09);
+
+      generatedChatIdEl.textContent = `ODA #${activeRoomCode}`;
+
+      myVote = null;
+      myVoteStatusEl.textContent = 'SEÇİM BEKLENİYOR';
+      myVoteStatusEl.className = '';
+
+      if (partnerVote !== null) {
+        partnerVoteStatusEl.textContent = 'KARAR MÜHÜRLENDİ ●';
+        partnerVoteStatusEl.className = 'sealed';
+      } else {
+        partnerVoteStatusEl.textContent = 'KARAR VERİYOR...';
+        partnerVoteStatusEl.className = '';
+      }
+
+      voteYesBtn.disabled = false;
+      voteNoBtn.disabled = false;
+      voteModal.classList.add('open');
+    }
+
+    function submitMyVote(choice) {
+      if (!inVote || myVote !== null) return;
+      myVote = choice;
+      myVoteStatusEl.textContent = 'KARAR MÜHÜRLENDİ ●';
+      myVoteStatusEl.className = 'sealed';
+      voteYesBtn.disabled = true;
+      voteNoBtn.disabled = true;
+      tone(choice ? 660 : 520, 'triangle', 0.16, 0.08);
+
+      if (roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'vote', payload: { vote: choice } });
+      }
+      evaluateVotes();
+    }
+
+    voteYesBtn.addEventListener('click', () => submitMyVote(true));
+    voteNoBtn.addEventListener('click', () => submitMyVote(false));
+
+    function evaluateVotes() {
+      if (myVote === null || partnerVote === null) return;
+
+      setTimeout(() => {
+        voteModal.classList.remove('open');
+        inVote = false;
+
+        if (myVote === true && partnerVote === true) {
+          openChatRoom();
+        } else {
+          endRoom('ORTAK ONAY ÇIKMADI', 'İki taraftan ortak onay gelmediği için oda açılmadan bağlantı sonlandırıldı.');
+        }
+      }, 650);
+    }
+
+    // =========================================================================
+    // 5. SOFT & OTURAKLI MESAJ ODASI + EMOJİLER
+    // =========================================================================
+    function openChatRoom() {
+      inChatRoom = true;
+      chatRoomTitle.textContent = `Özel Oda #${activeRoomCode}`;
+      chatRoomSubtitle.textContent = `${partnerCityLabel}`;
+      chatRoomScreen.classList.add('open');
+      stateTxt.textContent = `MESAJ ODASI AKTİF (#${activeRoomCode})`;
+      tone(784, 'triangle', 0.3, 0.1);
+      setTimeout(() => chatInput.focus(), 80);
+    }
+
+    function appendChatMessage(who, text) {
+      const div = document.createElement('div');
+      div.className = `msg-bubble ${who}`;
+      const senderLabel = who === 'me' ? 'Sen' : 'Karşı Taraf';
+      const nowTime = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      div.innerHTML = `<div class="msg-meta"><span>${senderLabel}</span><span>${nowTime}</span></div><div>${escapeHtml(text)}</div>`;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      if (who === 'them') tone(520, 'sine', 0.12, 0.05);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    emojiToggleBtn.addEventListener('click', () => {
+      const open = emojiBar.classList.toggle('open');
+      emojiToggleBtn.classList.toggle('active', open);
+      if (open) chatInput.focus();
+    });
+
+    document.querySelectorAll('.emoji-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        chatInput.value += btn.textContent;
+        chatInput.focus();
+      });
+    });
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = chatInput.value.trim();
+      if (!val || !inChatRoom) return;
+      appendChatMessage('me', val);
+      chatInput.value = '';
+      emojiBar.classList.remove('open');
+      emojiToggleBtn.classList.remove('active');
+
+      if (roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'chat', payload: { text: val } });
+      }
+    });
+
+    leaveChatBtn.addEventListener('click', () => {
+      if (roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'leave_chat', payload: {} });
+      }
+      inChatRoom = false;
+      chatRoomScreen.classList.remove('open');
+      endRoom('2/2 ORTAK ONAY (TAMAMLANDI)', `Oda #${activeRoomCode} üzerinde ortak onayla sohbet edildi.`);
+    });
+
+    // =========================================================================
+    // 6. SİNYALLER, İMLEÇ PAYLAŞIMI & TERMAL FİŞ
+    // =========================================================================
+    function sendSignal(txt) {
+      if (tier < 2 || !bothHolding || ended || inVote || cdLeft > 0) return;
+
+      sigCount++;
+      showToast(`SEN: ${txt}`);
+      tone(740, 'triangle', 0.16, 0.08);
+
+      if (roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'signal', payload: { sig: txt } });
+      }
+
+      cdLeft = CD_SEC;
+      updateCooldown();
+
+      clearInterval(cdLoop);
+      cdLoop = setInterval(() => {
+        cdLeft -= 0.1;
+        if (cdLeft <= 0) {
+          cdLeft = 0;
+          clearInterval(cdLoop);
+        }
+        updateCooldown();
+      }, 100);
+    }
+
+    function updateCooldown() {
+      const pct = (cdLeft / CD_SEC) * 100;
+      sigChips.forEach(chip => {
+        const bar = chip.querySelector('.cd-progress');
+        if (cdLeft > 0) {
+          chip.classList.add('cooldown');
+          bar.style.width = `${pct}%`;
+        } else {
+          chip.classList.remove('cooldown');
+          bar.style.width = '0%';
+        }
+      });
+
+      sigNote.textContent = cdLeft > 0
+        ? `Sinyal kilitli: Yeni sinyal için ${Math.ceil(cdLeft)}s bekle...`
+        : "Basılı tutarken 1-2-3'e bas veya imleci etikete sürükle (8s bekleme süresi)";
+    }
+
+    function showToast(msg) {
+      signalToast.textContent = msg;
+      signalToast.classList.add('show');
+      setTimeout(() => signalToast.classList.remove('show'), 1700);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (inVote || inChatRoom || configModal.classList.contains('open')) return;
+      if (e.key === '1') sendSignal('[BURADAYIM]');
+      if (e.key === '2') sendSignal('[DAYAN]');
+      if (e.key === '3') sendSignal('[TEŞEKKÜRLER]');
+    });
+
+    function checkHover(cx, cy) {
+      if (!bothHolding || tier < 2 || cdLeft > 0) return;
+      sigChips.forEach(chip => {
+        const r = chip.getBoundingClientRect();
+        const over = cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+        if (over) {
+          chip.classList.add('hover-active');
+          if (Date.now() - lastHover > 600) {
+            lastHover = Date.now();
+            sendSignal(chip.dataset.sig);
+          }
+        } else {
+          chip.classList.remove('hover-active');
+        }
+      });
+    }
+
+    function endRoom(voteStatus, summary) {
+      if (ended) return;
+      ended = true;
+      pauseZeroLatencyClock();
+      clearInterval(cdLoop);
+
+      pulseDot.classList.remove('active', 'ready');
+      btnMainTxt.textContent = 'BİTTİ';
+      btnSubTxt.textContent = 'ODA KAPANDI';
+      partnerLabel.textContent = 'AYRILDI';
+      tone(130, 'sawtooth', 0.3, 0.09);
+
+      const now = new Date();
+      document.getElementById('r-date').textContent = `${now.toLocaleDateString('tr-TR')} ${now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
+      document.getElementById('r-time').textContent = formatFull(accumulatedSeconds);
+      document.getElementById('r-dist').textContent = partnerCityLabel;
+      document.getElementById('r-tier').textContent = `${tier} / 3`;
+      document.getElementById('r-sigs').textContent = `${sigCount} ADET`;
+      document.getElementById('r-vote').textContent = voteStatus;
+      document.getElementById('r-summary').textContent = `"${summary}"`;
+
+      setTimeout(() => receiptScreen.classList.add('open'), 300);
+    }
+
+    function movePtr(x, y) {
+      userPtr.style.opacity = '1';
+      userPtr.style.left = `${x}px`;
+      userPtr.style.top = `${y}px`;
+      coordTxt.textContent = `X:${String(Math.round(x)).padStart(3, '0')} Y:${String(Math.round(y)).padStart(3, '0')}`;
+      checkHover(x, y);
+
+      if (roomChannel && partnerId && Date.now() - lastCursorSent > 55) {
+        lastCursorSent = Date.now();
+        roomChannel.send({
+          type: 'broadcast',
+          event: 'cursor',
+          payload: {
+            nx: +(x / window.innerWidth).toFixed(3),
+            ny: +(y / window.innerHeight).toFixed(3)
+          }
+        });
+      }
+    }
+
+    window.addEventListener('mousemove', (e) => movePtr(e.clientX, e.clientY));
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches[0]) movePtr(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    // DAVET & AYAR BUTONLARI
+    inviteBtn.addEventListener('click', () => {
+      if (!privateRoomCode) {
+        privateRoomCode = Math.random().toString(36).substring(2, 6).toUpperCase();
+        const newUrl = `${window.location.origin}${window.location.pathname}?oda=${privateRoomCode}`;
+        window.history.replaceState({}, '', newUrl);
+        if (sbClient) joinGameRoom(privateRoomCode, true);
+      }
+      const shareUrl = `${window.location.origin}${window.location.pathname}?oda=${privateRoomCode}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).catch(() => {});
+      }
+      inviteBtn.textContent = `KOPYALANDI (#${privateRoomCode})`;
+      inviteBtn.classList.add('copied');
+      guideLine.innerHTML = `Özel oda linki kopyalandı! Arkadaşın <strong>?oda=${privateRoomCode}</strong> linkiyle girdiğinde doğrudan aynı odaya bağlanır.`;
+      setTimeout(() => {
+        inviteBtn.textContent = 'ARKADAŞ DAVET';
+        inviteBtn.classList.remove('copied');
+      }, 2600);
+    });
+
+    configBtn.addEventListener('click', () => configModal.classList.add('open'));
+    document.getElementById('cfg-close-btn').addEventListener('click', () => configModal.classList.remove('open'));
+    document.getElementById('cfg-save-btn').addEventListener('click', () => {
+      const u = cfgUrlInput.value.trim();
+      const k = cfgKeyInput.value.trim();
+      if (!u || !k) return;
+      localStorage.setItem('oe_sb_url', u);
+      localStorage.setItem('oe_sb_key', k);
+      configModal.classList.remove('open');
+      initRealtime();
+    });
+
+    // FİŞ İNDİRME & YENİ BAĞLANTI
+    document.getElementById('dl-btn').addEventListener('click', () => {
+      const c = document.createElement('canvas');
+      c.width = 420;
+      c.height = 510;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#FAF9F5';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(12, 12, c.width - 24, c.height - 24);
+
+      ctx.fillStyle = '#111111';
+      ctx.font = 'bold 21px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ORTAK EMANET', c.width / 2, 52);
+
+      ctx.font = '11px monospace';
+      ctx.fillStyle = '#666';
+      ctx.fillText(document.getElementById('r-room-sub').textContent, c.width / 2, 74);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#111111';
+      ctx.font = 'bold 13px monospace';
+      const rows = [
+        ['TARİH:', document.getElementById('r-date').textContent],
+        ['SÜRE:', document.getElementById('r-time').textContent],
+        ['BÖLGE:', document.getElementById('r-dist').textContent],
+        ['KATMAN:', document.getElementById('r-tier').textContent],
+        ['SİNYAL:', document.getElementById('r-sigs').textContent],
+        ['SONUÇ:', document.getElementById('r-vote').textContent]
+      ];
+
+      let y = 120;
+      rows.forEach(([k, v]) => {
+        ctx.fillText(k, 30, y);
+        ctx.textAlign = 'right';
+        ctx.fillText(v.slice(0, 26), c.width - 30, y);
+        ctx.textAlign = 'left';
+        y += 30;
+      });
+
+      ctx.font = '11px monospace';
+      ctx.fillStyle = '#666';
+      ctx.fillText('SONUÇ ÖZETİ:', 30, y + 18);
+      ctx.fillStyle = '#111111';
+      ctx.fillText(document.getElementById('r-summary').textContent.slice(0, 44), 30, y + 38);
+
+      for (let bx = 30; bx < c.width - 30; bx += 6) {
+        ctx.fillRect(bx, 425, (bx % 12 === 0) ? 4 : 2, 40);
+      }
+
+      const a = document.createElement('a');
+      a.download = `ortak-emanet-${Date.now()}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+    });
+
+    document.getElementById('again-btn').addEventListener('click', () => {
+      myHolding = false;
+      partnerHolding = false;
+      bothHolding = false;
+      ended = false;
+      inVote = false;
+      inChatRoom = false;
+      voteTriggered = false;
+      accumulatedSeconds = 0;
+      holdStartPerf = null;
+      tier = 0;
+      sigCount = 0;
+      cdLeft = 0;
+      myVote = null;
+      partnerVote = null;
+
+      renderClock(0);
+      timelineFill.style.width = '0%';
+      ['lbl-5', 'lbl-10', 'lbl-20'].forEach(id => document.getElementById(id).classList.remove('reached'));
+      locationStrip.classList.remove('visible');
+      signalsBar.classList.remove('visible');
+      receiptScreen.classList.remove('open');
+      voteModal.classList.remove('open');
+      chatRoomScreen.classList.remove('open');
+      emojiBar.classList.remove('open');
+      emojiToggleBtn.classList.remove('active');
+      holdCircle.classList.remove('pressed');
+      partnerPtr.style.opacity = '0';
+
+      chatMessages.innerHTML = `<div class="sys-notice">20 saniyelik ortak sınavı geçtiniz ve ortak onayla odaya alındınız. Artık basılı tutmanıza gerek yok.</div>`;
+      guideLine.innerHTML = 'İki gerçek tarayıcı eşleşip aynı anda basılı tuttuğunda sayaç başlar.<br>05s Konum · 10s Sinyal · 20s Gizli Mesaj Odası Oylaması';
+      updateCooldown();
+
+      if (privateRoomCode) {
+        joinGameRoom(privateRoomCode, true);
+      } else {
+        joinRandomLobby();
+      }
+    });
+
+    window.addEventListener('mouseup', onPressEnd);
+    window.addEventListener('touchend', onPressEnd);
+    window.addEventListener('touchcancel', onPressEnd);
+
+    holdCircle.addEventListener('mousedown', onPressStart);
+    holdCircle.addEventListener('touchstart', onPressStart, { passive: false });
+
+    document.getElementById('sound-toggle').addEventListener('click', (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? 'SES: AÇIK' : 'SES: KAPALI';
+    });
+
+    document.getElementById('theme-toggle').addEventListener('click', (e) => {
+      const isDark = document.body.getAttribute('data-theme') === 'dark';
+      document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      e.target.textContent = isDark ? 'DARK' : 'LIGHT';
+    });
+
+    // BAŞLAT
+    initRealtime();
+  </script>
+</body>
+</html>
