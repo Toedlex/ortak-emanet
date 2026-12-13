@@ -7,7 +7,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <!-- SUPABASE JS SDK v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -22,7 +21,6 @@
       --accent-soft: rgba(255, 59, 0, 0.14);
       --ok: #16A34A;
 
-      /* SOFT ROOM TOKENS (LIGHT) */
       --room-bg: #F6F6F3;
       --room-panel: #FFFFFF;
       --room-subtle: #EDEDEA;
@@ -46,7 +44,6 @@
       --accent-soft: rgba(255, 77, 26, 0.2);
       --ok: #22C55E;
 
-      /* SOFT ROOM TOKENS (DARK) */
       --room-bg: #131315;
       --room-panel: #1B1B1E;
       --room-subtle: #242428;
@@ -64,6 +61,7 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     body {
@@ -167,11 +165,6 @@
       border-color: var(--accent);
     }
 
-    .ctrl-btn.warn {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
     /* LIVE CURSORS */
     .cursor-ptr {
       position: fixed;
@@ -264,7 +257,7 @@
       transform: translateY(0);
     }
 
-    /* CENTER STAGE: ZERO-LATENCY MS TIMER + CIRCULAR TACTILE BUTTON */
+    /* CENTER STAGE */
     .stage-center {
       display: flex;
       flex-direction: column;
@@ -523,7 +516,7 @@
     }
 
     /* LAYER 3: 00:20 BLIND VOTE MODAL */
-    #vote-modal, #config-modal {
+    #vote-modal {
       position: fixed;
       inset: 0;
       background: rgba(15, 15, 18, 0.72);
@@ -536,7 +529,7 @@
       padding: 20px;
     }
 
-    #vote-modal.open, #config-modal.open {
+    #vote-modal.open {
       display: flex;
     }
 
@@ -662,33 +655,6 @@
       background: var(--accent);
       border-color: var(--accent);
       color: #FFF;
-    }
-
-    /* CONFIG INPUTS */
-    .cfg-field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      text-align: left;
-    }
-
-    .cfg-field label {
-      font-family: 'Space Mono', monospace;
-      font-size: 10px;
-      color: var(--muted);
-    }
-
-    .cfg-field input {
-      padding: 11px 12px;
-      border-radius: 11px;
-      border: 1px solid var(--room-border);
-      background: var(--room-subtle);
-      color: var(--fg);
-      font-family: 'Space Mono', monospace;
-      font-size: 12px;
-      outline: none;
-      user-select: text;
-      -webkit-user-select: text;
     }
 
     /* SOFT & GROUNDED PRIVATE CHAT ROOM OVERLAY */
@@ -1092,7 +1058,6 @@
       <span class="room-badge" id="room-badge">LOBİ</span>
     </div>
     <div class="controls">
-      <button class="ctrl-btn" id="config-btn">SUPABASE</button>
       <button class="ctrl-btn" id="invite-btn">ARKADAŞ DAVET</button>
       <button class="ctrl-btn" id="sound-toggle">SES: AÇIK</button>
       <button class="ctrl-btn" id="theme-toggle">DARK</button>
@@ -1136,7 +1101,7 @@
         <button id="hold-circle" type="button">
           <div class="ring-core"></div>
           <div class="btn-main-txt" id="btn-main-txt">EŞ ARANIYOR</div>
-          <div class="btn-sub-txt" id="btn-sub-txt">İKİ TARAYICI BEKLENİYOR</div>
+          <div class="btn-sub-txt" id="btn-sub-txt">BAĞLANIYOR...</div>
         </button>
       </div>
 
@@ -1178,32 +1143,6 @@
     </div>
     <div class="timeline-track">
       <div class="timeline-fill" id="timeline-fill"></div>
-    </div>
-  </div>
-
-  <!-- SUPABASE BAĞLANTI AYAR MODALI -->
-  <div id="config-modal">
-    <div class="vote-card">
-      <div class="vote-top">
-        <span>SUPABASE REALTIME</span>
-        <span class="vote-room-id">ÜCRETSİZ TIER</span>
-      </div>
-      <div class="vote-title">Gerçek Zamanlı Bağlantı Ayarı</div>
-      <p class="vote-desc">
-        Supabase projenizdeki <strong>Project Settings → API</strong> bölümünden URL ve <strong>anon public</strong> anahtarını girin. Tablo oluşturmanıza gerek yoktur.
-      </p>
-      <div class="cfg-field">
-        <label>SUPABASE PROJECT URL</label>
-        <input type="text" id="cfg-url" placeholder="https://xyzcompany.supabase.co" autocomplete="off" />
-      </div>
-      <div class="cfg-field">
-        <label>SUPABASE ANON PUBLIC KEY</label>
-        <input type="text" id="cfg-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." autocomplete="off" />
-      </div>
-      <div class="vote-btns">
-        <button class="v-btn yes" id="cfg-save-btn">Kaydet & Bağlan</button>
-        <button class="v-btn no" id="cfg-close-btn">Kapat</button>
-      </div>
     </div>
   </div>
 
@@ -1310,22 +1249,22 @@
   <!-- FOOTER -->
   <footer>
     <span id="coord-txt">X:000 Y:000</span>
-    <span id="state-txt">SUPABASE BAŞLATILIYOR...</span>
+    <span id="state-txt">BAĞLANIYOR...</span>
   </footer>
 
   <script>
     // =========================================================================
-    // 1. SUPABASE ANAHTARLARI (Ücretsiz Projenizden Alıp Buraya Yapıştırabilirsiniz)
+    // 1. SUPABASE PROJE BİLGİLERİ (Sadece SUPABASE_URL kısmına kendi URL'ni yaz)
     // =========================================================================
-    const DEFAULT_SUPABASE_URL = 'https://woaziaoolvohhdvbxtcl.supabase.co/rest/v1/';
-    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_F0vdamBAxmALbqETiCmqDw_iW1miR27';
+    const SUPABASE_URL = 'https://woaziaoolvohhdvbxtcl.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_F0vdamBAxmALbqETiCmqDw_iW1miR27';
 
     const T_LOC  = 5;
     const T_SIG  = 10;
     const T_VOTE = 20;
     const CD_SEC = 8;
 
-    // KULLANICI KİMLİĞİ & KONUM TAHMİNİ (SAAT DİLİMİNDEN)
+    // KULLANICI KİMLİĞİ & KONUM TAHMİNİ
     const myId = 'u_' + Math.random().toString(36).substring(2, 10);
     const joinedAt = Date.now();
     const myTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -1351,7 +1290,6 @@
     const coordTxt = document.getElementById('coord-txt');
     const roomBadge = document.getElementById('room-badge');
     const inviteBtn = document.getElementById('invite-btn');
-    const configBtn = document.getElementById('config-btn');
 
     const locationStrip = document.getElementById('location-strip');
     const myCityTxt = document.getElementById('my-city-txt');
@@ -1360,10 +1298,6 @@
     const signalToast = document.getElementById('signal-toast');
     const sigChips = document.querySelectorAll('.sig-chip');
     const sigNote = document.getElementById('sig-note');
-
-    const configModal = document.getElementById('config-modal');
-    const cfgUrlInput = document.getElementById('cfg-url');
-    const cfgKeyInput = document.getElementById('cfg-key');
 
     const voteModal = document.getElementById('vote-modal');
     const generatedChatIdEl = document.getElementById('generated-chat-id');
@@ -1396,6 +1330,7 @@
     let sbClient = null;
     let lobbyChannel = null;
     let roomChannel = null;
+    let matchingInProgress = false;
 
     let partnerId = null;
     let partnerCityLabel = 'BİLİNMİYOR';
@@ -1442,30 +1377,17 @@
     }
 
     // =========================================================================
-    // 2. SUPABASE BAĞLANTI & EŞLEŞME (RASTGELE LOBİ + ?oda=XXXX ÖZEL ODA)
+    // 2. SUPABASE BAĞLANTI & EŞLEŞME (DETERMİNİSTİK ODA KODU İLE YARIŞSIZ)
     // =========================================================================
-    function getCredentials() {
-      const url = localStorage.getItem('oe_sb_url') || DEFAULT_SUPABASE_URL;
-      const key = localStorage.getItem('oe_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
-      return { url: url.trim(), key: key.trim() };
-    }
-
     function initRealtime() {
-      const { url, key } = getCredentials();
-      cfgUrlInput.value = url;
-      cfgKeyInput.value = key;
-
-      if (!url || !key) {
-        configBtn.classList.add('warn');
-        stateTxt.textContent = 'SUPABASE ANAHTARI GEREKLİ';
-        btnMainTxt.textContent = 'AYAR GEREKLİ';
-        btnSubTxt.textContent = 'ÜSTTEN SUPABASE EKLE';
-        configModal.classList.add('open');
+      if (!SUPABASE_URL || SUPABASE_URL.includes('PROJE-KODUN')) {
+        stateTxt.textContent = 'HATA: KODDA SUPABASE_URL EKSİK';
+        btnMainTxt.textContent = 'URL EKSİK';
+        btnSubTxt.textContent = 'KODDAKİ SUPABASE_URL SATIRINI DOLDUR';
         return;
       }
 
-      configBtn.classList.remove('warn');
-      sbClient = window.supabase.createClient(url, key, {
+      sbClient = window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_ANON_KEY.trim(), {
         realtime: { params: { eventsPerSecond: 20 } }
       });
 
@@ -1476,65 +1398,73 @@
       }
     }
 
-    // RASTGELE EŞLEŞME LOBİSİ (PRESENCE İLE İLK 2 BEKLEYENİ EŞLEŞTİRİR)
+    // İki ID'den her iki tarayıcıda da BİREBİR AYNI çıkan ortak oda kodu üretir
+    function buildDeterministicRoom(idA, idB) {
+      const sorted = [idA, idB].sort().join('_');
+      let hash = 0;
+      for (let i = 0; i < sorted.length; i++) {
+        hash = ((hash << 5) - hash) + sorted.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash).toString(36).toUpperCase().padStart(4, '0').slice(0, 4);
+    }
+
+    // RASTGELE EŞLEŞME LOBİSİ
     function joinRandomLobby() {
       cleanupChannels();
+      matchingInProgress = false;
       roomBadge.textContent = 'RASTGELE LOBİ';
       roomBadge.classList.remove('private');
-      stateTxt.textContent = 'LOBİDE EŞ ARANIYOR...';
+      stateTxt.textContent = 'LOBİYE BAĞLANILIYOR...';
       btnMainTxt.textContent = 'EŞ ARANIYOR';
-      btnSubTxt.textContent = 'İKİNCİ TARAYICI BEKLENİYOR';
+      btnSubTxt.textContent = 'LOBİYE GİRİLİYOR...';
 
-      lobbyChannel = sbClient.channel('ortak-emanet-lobby', {
+      lobbyChannel = sbClient.channel('ortak-emanet-lobby-v2', {
         config: { presence: { key: myId } }
       });
 
       lobbyChannel
         .on('presence', { event: 'sync' }, () => {
+          if (matchingInProgress || activeRoomCode) return;
+
           const state = lobbyChannel.presenceState();
           const users = [];
           Object.values(state).forEach(entries => {
             if (entries && entries[0]) users.push(entries[0]);
           });
 
-          // Katılım sırasına göre diz
-          users.sort((a, b) => a.joinedAt - b.joinedAt);
+          // Katılım zamanına göre sırala; 0-1, 2-3, 4-5 çiftleri otomatik aynı oda kodunu alır
+          users.sort((a, b) => (a.joinedAt - b.joinedAt) || a.id.localeCompare(b.id));
           const myIndex = users.findIndex(u => u.id === myId);
 
-          if (myIndex === 0 && users.length >= 2) {
-            // İlk kişi ortak oda kodunu üretir ve ikinci kişiye bildirir
-            const peer = users[1];
-            const newRoom = Math.random().toString(36).substring(2, 6).toUpperCase();
-            lobbyChannel.send({
-              type: 'broadcast',
-              event: 'matched',
-              payload: { roomCode: newRoom, p1: myId, p2: peer.id }
-            });
-            joinGameRoom(newRoom, false);
+          if (myIndex !== -1) {
+            const pairIndex = myIndex % 2 === 0 ? myIndex + 1 : myIndex - 1;
+            if (users[pairIndex]) {
+              matchingInProgress = true;
+              const sharedCode = buildDeterministicRoom(myId, users[pairIndex].id);
+              setTimeout(() => joinGameRoom(sharedCode, false), 150);
+            } else {
+              stateTxt.textContent = 'LOBİDE EŞ BEKLENİYOR (1/2)...';
+              btnSubTxt.textContent = 'İKİNCİ TARAYICI BEKLENİYOR';
+            }
           }
         })
-        .on('broadcast', { event: 'matched' }, ({ payload }) => {
-          if (payload.p1 === myId || payload.p2 === myId) {
-            joinGameRoom(payload.roomCode, false);
-          }
-        })
-        .subscribe(async (status) => {
+        .subscribe(async (status, err) => {
           if (status === 'SUBSCRIBED') {
+            stateTxt.textContent = 'LOBİDE EŞ BEKLENİYOR (1/2)...';
+            btnSubTxt.textContent = 'İKİNCİ TARAYICI BEKLENİYOR';
             await lobbyChannel.track({ id: myId, joinedAt, city: getMyLocalCityClock() });
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            stateTxt.textContent = `BAĞLANTI HATASI (${status})`;
+            btnMainTxt.textContent = 'HATA';
+            btnSubTxt.textContent = err?.message || 'SUPABASE KEY/URL KONTROL ET';
           }
         });
     }
 
     // ÖZEL VEYA EŞLEŞMİŞ OYUN ODASINA BAĞLANMA
     function joinGameRoom(code, isPrivateLink) {
-      if (lobbyChannel) {
-        sbClient.removeChannel(lobbyChannel);
-        lobbyChannel = null;
-      }
-      if (roomChannel) {
-        sbClient.removeChannel(roomChannel);
-        roomChannel = null;
-      }
+      cleanupChannels();
 
       activeRoomCode = code.toUpperCase();
       partnerId = null;
@@ -1583,7 +1513,6 @@
               guideLine.innerHTML = 'Karşı taraf odada! <strong>İkiniz de aynı anda basılı tuttuğunuzda</strong> sayaç başlar.';
             }
           } else if (partnerId && !ended && !inChatRoom) {
-            // Karşı taraf sekmeyi kapattı / ayrıldı
             endRoom('KARŞI TARAF AYRILDI', 'Karşı taraf odadan çıkış yaptığı için bağlantı sonlandırıldı.');
           }
         })
@@ -1623,9 +1552,12 @@
             endRoom('KARŞI TARAF ODAYI KAPATTI', `Oda #${activeRoomCode} karşı tarafça sonlandırıldı.`);
           }
         })
-        .subscribe(async (status) => {
+        .subscribe(async (status, err) => {
           if (status === 'SUBSCRIBED') {
             await roomChannel.track({ id: myId, city: getMyLocalCityClock() });
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            stateTxt.textContent = `ODA HATASI (${status})`;
+            btnSubTxt.textContent = err?.message || 'BAĞLANTI KESİLDİ';
           }
         });
     }
@@ -1648,14 +1580,12 @@
       updateHoldVisuals();
 
       if (bothHolding && !wasBothHolding) {
-        // İki taraf da bastı -> Ortak sayaç sıfır gecikmeyle başlar
         pulseDot.classList.add('active');
         orbitRing.classList.add('spinning');
         stateTxt.textContent = 'BAĞLANTI AKTİF — ELİNİ ÇEKME';
         tone(330, 'sine', 0.2, 0.08);
         startZeroLatencyClock();
       } else if (!bothHolding && wasBothHolding) {
-        // Ortak tutuş başladıktan sonra taraflardan biri bıraktı -> Oda biter
         pauseZeroLatencyClock();
         orbitRing.classList.remove('spinning');
         const dropper = triggerEvent === 'MY_RELEASED'
@@ -1721,7 +1651,6 @@
       const pct = Math.min((s / T_VOTE) * 100, 100);
       timelineFill.style.width = `${pct}%`;
 
-      // 00:05 KONUM
       if (s >= T_LOC && tier < 1) {
         tier = 1;
         myCityTxt.textContent = getMyLocalCityClock();
@@ -1733,7 +1662,6 @@
         tone(523.25, 'triangle', 0.22, 0.09);
       }
 
-      // 00:10 SİNYAL
       if (s >= T_SIG && tier < 2) {
         tier = 2;
         signalsBar.classList.add('visible');
@@ -1743,7 +1671,6 @@
         tone(659.25, 'triangle', 0.26, 0.09);
       }
 
-      // 00:20 GİZLİ OYLAMA
       if (s >= T_VOTE && !voteTriggered) {
         voteTriggered = true;
         tier = 3;
@@ -1796,7 +1723,7 @@
     }
 
     // =========================================================================
-    // 4. 00:20 GİZLİ OYLAMA (2/2 EVET = ODA AÇILIR, 1 EVET 1 HAYIR = KOPAR)
+    // 4. 00:20 GİZLİ OYLAMA
     // =========================================================================
     function openVoteModal() {
       inVote = true;
@@ -1976,7 +1903,7 @@
     }
 
     window.addEventListener('keydown', (e) => {
-      if (inVote || inChatRoom || configModal.classList.contains('open')) return;
+      if (inVote || inChatRoom) return;
       if (e.key === '1') sendSignal('[BURADAYIM]');
       if (e.key === '2') sendSignal('[DAYAN]');
       if (e.key === '3') sendSignal('[TEŞEKKÜRLER]');
@@ -2048,7 +1975,7 @@
       if (e.touches[0]) movePtr(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
 
-    // DAVET & AYAR BUTONLARI
+    // DAVET BUTONU
     inviteBtn.addEventListener('click', () => {
       if (!privateRoomCode) {
         privateRoomCode = Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -2067,18 +1994,6 @@
         inviteBtn.textContent = 'ARKADAŞ DAVET';
         inviteBtn.classList.remove('copied');
       }, 2600);
-    });
-
-    configBtn.addEventListener('click', () => configModal.classList.add('open'));
-    document.getElementById('cfg-close-btn').addEventListener('click', () => configModal.classList.remove('open'));
-    document.getElementById('cfg-save-btn').addEventListener('click', () => {
-      const u = cfgUrlInput.value.trim();
-      const k = cfgKeyInput.value.trim();
-      if (!u || !k) return;
-      localStorage.setItem('oe_sb_url', u);
-      localStorage.setItem('oe_sb_key', k);
-      configModal.classList.remove('open');
-      initRealtime();
     });
 
     // FİŞ İNDİRME & YENİ BAĞLANTI
@@ -2148,6 +2063,7 @@
       inVote = false;
       inChatRoom = false;
       voteTriggered = false;
+      activeRoomCode = privateRoomCode || '';
       accumulatedSeconds = 0;
       holdStartPerf = null;
       tier = 0;
