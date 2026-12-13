@@ -118,6 +118,26 @@
       border-color: var(--accent);
     }
 
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+
+    .online-pill::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
     .pulse-dot {
       width: 8px;
       height: 8px;
@@ -163,6 +183,19 @@
       background: var(--accent);
       color: #FFF;
       border-color: var(--accent);
+    }
+
+    @media (max-width: 560px) {
+      .room-badge {
+        display: none;
+      }
+      header {
+        padding: 0 10px;
+      }
+      .ctrl-btn {
+        padding: 5px 7px;
+        font-size: 9px;
+      }
     }
 
     /* LIVE CURSORS */
@@ -657,7 +690,7 @@
       color: #FFF;
     }
 
-    /* SOFT & GROUNDED PRIVATE CHAT ROOM OVERLAY (ONLY AFTER 2/2 APPROVAL) */
+    /* SOFT & GROUNDED PRIVATE CHAT ROOM OVERLAY */
     #chat-room-screen {
       position: fixed;
       inset: 0;
@@ -1056,6 +1089,7 @@
       <span class="pulse-dot" id="pulse-dot"></span>
       <span>ORTAK EMANET</span>
       <span class="room-badge" id="room-badge">OTOMATİK HAT</span>
+      <span class="online-pill" id="online-count-badge" title="Sitedeki anlık aktif kullanıcı sayısı">1 AKTİF</span>
     </div>
     <div class="controls">
       <button class="ctrl-btn" id="invite-btn">ARKADAŞ DAVET</button>
@@ -1256,7 +1290,7 @@
     // =========================================================================
     // 1. SUPABASE PROJE BİLGİLERİ (Sadece SUPABASE_URL kısmına kendi URL'ni yaz)
     // =========================================================================
-    const SUPABASE_URL = 'https://woaziaoolvohhdvbxtcl.supabase.co';
+    const SUPABASE_URL = 'https://PROJE-KODUN.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_F0vdamBAxmALbqETiCmqDw_iW1miR27';
 
     const T_LOC  = 5;
@@ -1289,6 +1323,7 @@
     const stateTxt = document.getElementById('state-txt');
     const coordTxt = document.getElementById('coord-txt');
     const roomBadge = document.getElementById('room-badge');
+    const onlineCountBadge = document.getElementById('online-count-badge');
     const inviteBtn = document.getElementById('invite-btn');
 
     const locationStrip = document.getElementById('location-strip');
@@ -1329,6 +1364,7 @@
     // DURUM DEĞİŞKENLERİ
     let sbClient = null;
     let activeChannel = null;
+    let sitePresenceChannel = null;
 
     let partnerId = null;
     let partnerCityLabel = 'BİLİNMİYOR';
@@ -1375,7 +1411,7 @@
     }
 
     // =========================================================================
-    // 2. SUPABASE BAĞLANTI (TEK HAVUZDA OTOMATİK EŞLEŞME VEYA ?oda=XXXX DAVET)
+    // 2. SUPABASE BAĞLANTI (GENEL AKTİF SAYAÇ + OTOMATİK HAVUZ / ?oda=XXXX)
     // =========================================================================
     function initRealtime() {
       if (!SUPABASE_URL || SUPABASE_URL.includes('PROJE-KODUN')) {
@@ -1389,7 +1425,27 @@
         realtime: { params: { eventsPerSecond: 20 } }
       });
 
+      initSiteOnlineCounter();
       connectSession();
+    }
+
+    // SİTE GENELİ ANLIK AKTİF KULLANICI SAYACI (PRESENCE)
+    function initSiteOnlineCounter() {
+      sitePresenceChannel = sbClient.channel('ortak-emanet-site-presence', {
+        config: { presence: { key: myId } }
+      });
+
+      sitePresenceChannel
+        .on('presence', { event: 'sync' }, () => {
+          const state = sitePresenceChannel.presenceState();
+          const activeCount = Math.max(1, Object.keys(state).length);
+          onlineCountBadge.textContent = `${activeCount} AKTİF`;
+        })
+        .subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            await sitePresenceChannel.track({ id: myId, online_at: Date.now() });
+          }
+        });
     }
 
     function connectSession() {
@@ -1443,11 +1499,9 @@
           });
 
           if (isInvite) {
-            // Arkadaş davetinde odadaki diğer kişiyi bul
             const peer = allUsers.find(u => u.id !== myId);
             handlePeerState(peer || null);
           } else {
-            // Otomatik havuzda kullanıcıları geliş sırasına diz ve 0-1, 2-3, 4-5 olarak eşle
             allUsers.sort((a, b) => (a.joinedAt - b.joinedAt) || a.id.localeCompare(b.id));
             const myIndex = allUsers.findIndex(u => u.id === myId);
             if (myIndex === -1) return;
@@ -1457,7 +1511,6 @@
             handlePeerState(peer);
           }
         })
-        // Sadece benim eşleştiğim partnerId'den gelen sinyalleri kabul et
         .on('broadcast', { event: 'cursor' }, ({ payload }) => {
           if (!partnerId || payload.from !== partnerId) return;
           const px = payload.nx * window.innerWidth;
@@ -1532,7 +1585,6 @@
           guideLine.innerHTML = 'Aktif kullanıcıyla eşleştin! <strong>İkiniz de aynı anda basılı tuttuğunuzda</strong> sayaç başlar.';
         }
       } else if (partnerId && !ended) {
-        // Karşı taraf F5 attı veya sekmeyi kapattı
         if (inChatRoom) {
           inChatRoom = false;
           chatRoomScreen.classList.remove('open');
@@ -1995,7 +2047,7 @@
       if (e.touches[0]) movePtr(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
 
-    // ARKADAŞ DAVET BUTONU (SADECE TIKLANDIĞINDA ÖZEL ODA LİNKİ OLUŞTURUR)
+    // ARKADAŞ DAVET BUTONU
     inviteBtn.addEventListener('click', () => {
       if (!inviteCode) {
         inviteCode = Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -2016,7 +2068,7 @@
       }, 2600);
     });
 
-    // FİŞ İNDİRME & YENİ BAĞLANTI (OTOMATİK HAVUZA DÖNER)
+    // FİŞ İNDİRME & YENİ BAĞLANTI
     document.getElementById('dl-btn').addEventListener('click', () => {
       const c = document.createElement('canvas');
       c.width = 420;
@@ -2076,7 +2128,6 @@
     });
 
     document.getElementById('again-btn').addEventListener('click', () => {
-      // Yeni bağlantıda özel davet linkini temizleyip genel otomatik havuza döner
       if (inviteCode) {
         inviteCode = null;
         window.history.replaceState({}, '', window.location.pathname);
